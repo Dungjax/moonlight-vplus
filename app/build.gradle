@@ -27,7 +27,7 @@ def escapeBuildConfigString = { value ->
     value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 def enableX86TestAbi = (project.findProperty("enableX86TestAbi") ?: "false").toString().toBoolean()
-def audioHapticsAppLabel = "Moonlight V+"
+def audioHapticsAppLabel = "Moonlight V+ (Fork)"
 def audioHapticsSdkDir = (
         project.findProperty("audioHapticsSdkDir")
                 ?: localProperties.getProperty("audioHapticsSdkDir")
@@ -268,7 +268,7 @@ android {
             // is to please change the applicationId before you publish.
             //
             // TL;DR: Leave the following line alone!
-            applicationIdSuffix ".qiin"
+            applicationIdSuffix ".dungjax"
             resValue "string", "app_label", audioHapticsAppLabel
             resValue "string", "app_label_root", "Moonlight (Root)"
 
