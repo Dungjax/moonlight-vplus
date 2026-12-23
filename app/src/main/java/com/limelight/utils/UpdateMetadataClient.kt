@@ -6,6 +6,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -37,9 +38,9 @@ internal object UpdateMetadataClient {
     private const val CNB_RELEASE_PAGE_URL =
         "https://cnb.cool/AlkaidLab/moonlight-vplus-android-release/-/releases"
     private const val GITHUB_API_URL =
-        "https://api.github.com/repos/qiin2333/moonlight-vplus/releases/latest"
+        "https://api.github.com/repos/Dungjax/moonlight-vplus/releases?per_page=10"
     internal const val GITHUB_RELEASE_PAGE_URL =
-        "https://github.com/qiin2333/moonlight-vplus/releases/latest"
+        "https://github.com/Dungjax/moonlight-vplus/releases"
 
     private const val PRODUCT = "moonlight-vplus"
     private const val CHANNEL = "latest"
@@ -58,26 +59,7 @@ internal object UpdateMetadataClient {
         .retryOnConnectionFailure(false)
         .build()
 
-    fun fetchForChinese(): UpdateMetadata? {
-        fetchOfficialMetadata()?.let { official ->
-            if (!official.releaseNotes.isNullOrBlank()) {
-                return official
-            }
-
-            // The official manifest is authoritative for the APK and its
-            // integrity fields, while CNB remains the release-note source
-            // when the manifest publisher omitted releaseNotes.
-            fetchCnbRelease()
-                ?.takeIf { it.version == official.version && !it.releaseNotes.isNullOrBlank() }
-                ?.let { cnb ->
-                    return official.copy(releaseNotes = cnb.releaseNotes)
-                }
-            return official
-        }
-        fetchCnbRelease()?.let { return it }
-        return fetchGithubRelease()
-    }
-
+    fun fetchForChinese(): UpdateMetadata? = fetchGithubRelease()
     fun fetchForGithub(): UpdateMetadata? = fetchGithubRelease()
 
     private fun fetchOfficialMetadata(): UpdateMetadata? {
@@ -130,7 +112,26 @@ internal object UpdateMetadataClient {
 
     private fun fetchGithubRelease(): UpdateMetadata? {
         val json = executeText("github", GITHUB_API_URL) ?: return null
-        val response = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        val releases = runCatching { JSONArray(json) }.getOrNull() ?: return null
+
+        // The releases collection includes pre-releases; /releases/latest does not.
+        // Select the newest published release that actually contains a non-root APK.
+        var selectedRelease: JSONObject? = null
+        var selectedAsset: JSONObject? = null
+        for (index in 0 until releases.length()) {
+            val release = releases.optJSONObject(index) ?: continue
+            val apkAssets = releasesAssets(release)
+            val asset = apkAssets.firstOrNull { !it.optString("name").contains("root", ignoreCase = true) }
+                ?: apkAssets.firstOrNull()
+            if (asset != null) {
+                selectedRelease = release
+                selectedAsset = asset
+                break
+            }
+        }
+        val response = selectedRelease ?: return null
+        val asset = selectedAsset ?: return null
+
         val version = response.optString("tag_name")
             .replaceFirst("^[Vv]".toRegex(), "")
             .takeIf { it.isNotBlank() }
@@ -138,26 +139,14 @@ internal object UpdateMetadataClient {
         val releaseNotes = response.optString("body")
         val releasePageUrl = response.optString("html_url").takeIf { it.isNotBlank() }
             ?: "$GITHUB_RELEASE_PAGE_URL/tag/v$version"
-
-        val apkAssets = response.optJSONArray("assets")?.let { assets ->
-            (0 until assets.length())
-                .mapNotNull { assets.optJSONObject(it) }
-                .filter { asset ->
-                    asset.optString("name").endsWith(".apk", ignoreCase = true) &&
-                        asset.optString("browser_download_url").startsWith("https://")
-                }
-        }.orEmpty()
-        val asset = apkAssets.firstOrNull { !it.optString("name").contains("root", ignoreCase = true) }
-            ?: apkAssets.firstOrNull()
-
-        val apkUrl = asset?.optString("browser_download_url")?.takeIf { it.isNotBlank() }
-        val apkName = asset?.optString("name")?.takeIf { it.isNotBlank() }
-        val digest = asset?.optString("digest")
-            ?.removePrefix("sha256:")
-            ?.lowercase()
-            ?.takeIf { it.matches(SHA256_PATTERN) }
+        val apkUrl = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
+        val apkName = asset.optString("name").takeIf { it.isNotBlank() }
+        val digest = asset.optString("digest")
+            .removePrefix("sha256:")
+            .lowercase()
+            .takeIf { it.matches(SHA256_PATTERN) }
         val sha256 = digest ?: extractSha256ForApk(releaseNotes, apkName)
-        val size = asset?.optLong("size", -1L)?.takeIf { it > 0L }
+        val size = asset.optLong("size", -1L).takeIf { it > 0L }
         return UpdateMetadata(
             source = "github",
             version = version,
@@ -170,6 +159,14 @@ internal object UpdateMetadataClient {
         )
     }
 
+    private fun releasesAssets(release: JSONObject): List<JSONObject> =
+        release.optJSONArray("assets")?.let { assets ->
+            (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                .filter { asset ->
+                    asset.optString("name").endsWith(".apk", ignoreCase = true) &&
+                        asset.optString("browser_download_url").startsWith("https://")
+                }
+        }.orEmpty()
     private fun executeText(source: String, url: String): String? {
         val request = Request.Builder()
             .url(url)
