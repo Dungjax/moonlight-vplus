@@ -1,5 +1,9 @@
 # Release workflow
 
+The NonRoot Release APK from this fork uses application ID `com.limelight.dungjax`
+so it can be installed alongside the upstream `com.limelight.qiin` app. The
+release verifier reads the expected signing-certificate fingerprint from the
+configured keystore; keep the same keystore for every update of this fork.
 Use `vMAJOR.MINOR.PATCH-beta.N` or `-rc.N` for a pre-release, and
 `vMAJOR.MINOR.PATCH` for a stable release. A stable version must be newer than
 every published stable or preview version, matching the app's update check.
