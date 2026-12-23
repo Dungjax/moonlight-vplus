@@ -158,6 +158,12 @@
     <string name="category_input_settings">輸入</string>
     <string name="title_checkbox_touchscreen_trackpad">將觸控式螢幕作為觸控板使用</string>
     <string name="summary_checkbox_touchscreen_trackpad">如果啟用，則將觸控式螢幕作為觸控板使用。 如果停用，則觸控式螢幕直接控制滑鼠游標。</string>
+    <string name="title_list_remote_text_keyboard_mode">遠端文字欄位的自動鍵盤</string>
+    <string name="summary_list_remote_text_keyboard_mode">選擇支援的遠端文字欄位取得焦點時要開啟的鍵盤。Windows 觸控鍵盤需要相容的 Sunshine 主機。</string>
+    <string name="remote_text_keyboard_mode_pc_keys">Moonlight PC Keys</string>
+    <string name="remote_text_keyboard_mode_local">Android 鍵盤</string>
+    <string name="remote_text_keyboard_mode_host">Windows 觸控鍵盤 (Sunshine)</string>
+    <string name="remote_text_keyboard_mode_off">關閉</string>
     <string name="title_checkbox_touch_keyboard_auto_invoke">自動彈出電腦觸摸鍵盤</string>
     <string name="title_checkbox_remote_ime_auto_show">遠端文字方塊自動彈出本機鍵盤</string>
     <string name="summary_checkbox_remote_ime_auto_show">串流的電腦在文字方塊獲得焦點時自動開啟本機鍵盤（Android 11 及以上）。畫面上的觸控手勢仍用於操作遠端電腦。</string>

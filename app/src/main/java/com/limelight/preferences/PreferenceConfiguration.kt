@@ -1397,6 +1397,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
 
         /** Settings owned by this reader that have no persistent row in preferences.xml. */
         internal val nonXmlResetPreferenceKeys = setOf(
+            TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING,
             GAMEPAD_MOTION_SENSORS_ANDROID12_MIGRATION_PREF_STRING,
             GAMEPAD_MOTION_SENSORS_ANDROID12_CONFIRMED_PREF_STRING,
             SCREEN_DS5_TOUCHPAD_ZONE_RECT_PREF_STRING,

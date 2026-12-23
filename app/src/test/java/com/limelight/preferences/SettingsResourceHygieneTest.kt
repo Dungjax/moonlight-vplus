@@ -466,7 +466,7 @@ class SettingsResourceHygieneTest {
             "list_mic_volume_processing_mode", "checkbox_mic_volume_processing", "checkbox_mic_gain",
             "seekbar_mic_gain_db", "checkbox_mic_balance", "seekbar_mic_balance_target", "checkbox_mic_voice_enhancement",
             "controller_diagnostic", "controller_mouse_settings", "seekbar_deadzone", "stick_calibration",
-            "list_native_mouse_mode_preset", "checkbox_touch_keyboard_auto_invoke", "checkbox_remote_ime_auto_show",
+            "list_native_mouse_mode_preset", "list_remote_text_keyboard_mode",
             "checkbox_enable_sops", "list_screen_combination_mode", "checkbox_host_audio",
             "list_quit_behavior", "list_background_stream_behavior",
             "checkbox_control_only", "checkbox_lock_screen_after_disconnect", "checkbox_swap_quit_and_disconnect",
