@@ -416,14 +416,26 @@ jobs:
         if: steps.existing_release.outputs.published != 'true'
         run: python3 .github/release/strict_easytier.py stage "$RUNNER_TEMP/strict-easytier" "$GITHUB_ENV"
 
-      - name: Decode keystore for Release
-        if: steps.existing_release.outputs.published != 'true'
+      - name: Decode keystore and identify Release certificate
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-release.keystore
-          ls -l my-release.keystore
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" ]]; then
+            echo "::error::Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, and KEY_ALIAS repository secrets."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > my-release.keystore
+          test -s my-release.keystore
+          fingerprint=$(keytool -exportcert -keystore my-release.keystore -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | sha256sum | awk '{print $1}')
+          if [[ ! "$fingerprint" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not determine the SHA-256 fingerprint for the Release keystore certificate."
+            exit 1
+          fi
+          echo "EXPECTED_SIGNING_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
 
       - name: Build signed NonRoot Release APK
         if: steps.existing_release.outputs.published != 'true'
