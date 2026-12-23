@@ -440,7 +440,10 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
                     pointerVelocityFactor.roundToInt()
                 )
                 .putBoolean(TOUCHSCREEN_TRACKPAD_PREF_STRING, touchscreenTrackpad)
-                .putBoolean(TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING, touchKeyboardAutoInvoke)
+                .putBoolean(
+                    TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING,
+                    remoteTextKeyboardMode == REMOTE_TEXT_KEYBOARD_MODE_HOST
+                )
                 .putString(REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING, remoteTextKeyboardMode)
                 .putBoolean(ENABLE_NATIVE_MOUSE_POINTER_PREF_STRING, enableNativeMousePointer)
                 .putString(MOUSE_AXIS_CORRECTION_PREF_STRING, mouseAxisCorrection.preferenceValue)
@@ -873,6 +876,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
         const val REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING = "list_remote_text_keyboard_mode"
         const val REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS = "pc_keys"
         const val REMOTE_TEXT_KEYBOARD_MODE_LOCAL = "local"
+        const val REMOTE_TEXT_KEYBOARD_MODE_HOST = "host"
         const val REMOTE_TEXT_KEYBOARD_MODE_OFF = "off"
         const val SCREEN_DS5_TOUCHPAD_PREF_STRING = "checkbox_screen_ds5_touchpad"
         const val SCREEN_DS5_SINGLE_TAP_TO_CLICK_PREF_STRING = "checkbox_screen_ds5_single_tap_to_click"
@@ -1812,14 +1816,21 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
                 SCREEN_DS5_TOUCHPAD_ZONE_RECT_PREF_STRING,
                 TouchpadZoneGeometry.DEFAULT_ZONE_RECT
             ) ?: TouchpadZoneGeometry.DEFAULT_ZONE_RECT
-            config.touchKeyboardAutoInvoke = prefs.getBoolean(TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING, false)
             config.remoteTextKeyboardMode = when (
-                prefs.getString(REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING, REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS)
+                prefs.getString(REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING, null)
             ) {
                 REMOTE_TEXT_KEYBOARD_MODE_LOCAL -> REMOTE_TEXT_KEYBOARD_MODE_LOCAL
+                REMOTE_TEXT_KEYBOARD_MODE_HOST -> REMOTE_TEXT_KEYBOARD_MODE_HOST
                 REMOTE_TEXT_KEYBOARD_MODE_OFF -> REMOTE_TEXT_KEYBOARD_MODE_OFF
-                else -> REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS
+                REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS -> REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS
+                else -> if (prefs.getBoolean(TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING, false)) {
+                    REMOTE_TEXT_KEYBOARD_MODE_HOST
+                } else {
+                    REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS
+                }
             }
+            config.touchKeyboardAutoInvoke =
+                config.remoteTextKeyboardMode == REMOTE_TEXT_KEYBOARD_MODE_HOST
             config.enableLatencyToast = prefs.getBoolean(LATENCY_TOAST_PREF_STRING, DEFAULT_LATENCY_TOAST)
             config.enableStun = prefs.getBoolean(ENABLE_STUN_PREF_STRING, DEFAULT_ENABLE_STUN)
 
