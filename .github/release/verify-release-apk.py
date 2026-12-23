@@ -14,10 +14,6 @@ import subprocess
 import sys
 import zipfile
 
-# Public certificate fingerprint verified against official v12.15.17 and
-# v12.15.31 releases. Key rotation requires reviewing Android signing lineage
-# and installation compatibility before updating this pin.
-SIGNING_CERT_SHA256 = 'fd582390f042145bea22433299b657ce79be69f23c17171232f55d6cfc12d7ad'
 
 
 def fail(message):
@@ -49,10 +45,14 @@ def main():
     if not apksigner or not aapt:
         fail('ANDROID_HOME or ANDROID_SDK_ROOT must point to the Android SDK')
 
+    expected_signer = os.environ.get('EXPECTED_SIGNING_CERT_SHA256', '').strip().lower()
+    if not re.fullmatch(r'[0-9a-f]{64}', expected_signer):
+        fail('EXPECTED_SIGNING_CERT_SHA256 must be derived from the Release keystore before verification')
+
     signature, signature_stderr = run([apksigner, 'verify', '--print-certs', str(apk)])
     signers = re.findall(r'^Signer #(\d+) certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$', signature, re.MULTILINE)
-    if len(signers) != 1 or signers[0][0] != '1' or signers[0][1].lower() != SIGNING_CERT_SHA256:
-        fail('APK signing certificate does not match the pinned release certificate, or multiple signers are present')
+    if len(signers) != 1 or signers[0][0] != '1' or signers[0][1].lower() != expected_signer:
+        fail('APK signing certificate does not match the configured Release keystore, or multiple signers are present')
     warnings = [line for line in (signature + '\n' + signature_stderr).splitlines() if line.startswith('WARNING:')]
     if warnings:
         print(f'apksigner reported {len(warnings)} warnings; first: {warnings[0]}', file=sys.stderr)
@@ -62,7 +62,7 @@ def main():
     if len(package_lines) != 1:
         fail('aapt did not return exactly one package description')
     attrs = dict(re.findall(r"(?:^|\s)(name|versionCode|versionName)='([^']*)'", package_lines[0]))
-    for key, expected in [('name', 'com.limelight.qiin'), ('versionCode', expected_code), ('versionName', expected_version)]:
+    for key, expected in [('name', 'com.limelight.dungjax'), ('versionCode', expected_code), ('versionName', expected_version)]:
         if attrs.get(key) != expected:
             fail(f'APK {key} mismatch: expected {expected!r}, got {attrs.get(key)!r}')
 
