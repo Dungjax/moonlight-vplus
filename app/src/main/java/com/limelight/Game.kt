@@ -618,8 +618,15 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         screenDs5Touchpad.attachIfEnabled(streamView.parent as FrameLayout)
         val cursorOverlayView = findViewById<CursorView>(R.id.cursorOverlay)
         panZoomHandler = PanZoomHandler(this, streamView, cursorOverlayView, ::updatePipAutoEnter)
-        remoteImeController = RemoteImeController(this, streamView, panZoomHandler,
-            autoShowEnabled = prefConfig.remoteImeAutoShow)
+        remoteImeController = RemoteImeController(
+            this,
+            streamView,
+            panZoomHandler,
+            autoShowEnabled = prefConfig.remoteTextKeyboardMode == PreferenceConfiguration.REMOTE_TEXT_KEYBOARD_MODE_LOCAL,
+            autoShowPcKeysEnabled = prefConfig.remoteTextKeyboardMode == PreferenceConfiguration.REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS,
+            showPcKeys = ::showPcKeysForRemoteFocus,
+            hidePcKeys = ::hideAutoOpenedPcKeys,
+        )
 
         val backgroundTouchView = findViewById<View>(R.id.backgroundTouchView)
         backgroundTouchView.setOnTouchListener(this)
@@ -846,6 +853,19 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         }
     }
 
+    private fun showPcKeysForRemoteFocus(): Boolean {
+        if (isFinishing || isDestroyed || destroying) return false
+        val controller = getOrCreateKeyboardUIController() ?: return false
+        if (controller.isVisible) return false
+        hideLocalSoftKeyboard()
+        controller.show()
+        return controller.isVisible
+    }
+
+    private fun hideAutoOpenedPcKeys() {
+        getOrCreateKeyboardUIController()?.takeIf { it.isVisible }?.hide()
+    }
+
     private fun hideLocalSoftKeyboard() {
         pendingImeShow?.let { streamView.removeCallbacks(it) }
         pendingImeShow = null
@@ -1034,6 +1054,9 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             }
 
             override fun onKeyboardVisibilityChanged(visible: Boolean) {
+                if (!visible && ::remoteImeController.isInitialized) {
+                    remoteImeController.onPcKeysManuallyHidden()
+                }
                 controllerManager?.setVirtualElementsSuppressedByKeyboard(visible)
             }
         }

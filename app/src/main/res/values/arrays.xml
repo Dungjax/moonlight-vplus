@@ -16,6 +16,18 @@
         <item>local</item>
         <item>none</item>
     </string-array>
+    <string-array name="remote_text_keyboard_mode_names">
+        <item>@string/remote_text_keyboard_mode_pc_keys</item>
+        <item>@string/remote_text_keyboard_mode_local</item>
+        <item>@string/remote_text_keyboard_mode_host</item>
+        <item>@string/remote_text_keyboard_mode_off</item>
+    </string-array>
+    <string-array name="remote_text_keyboard_mode_values" translatable="false">
+        <item>pc_keys</item>
+        <item>local</item>
+        <item>host</item>
+        <item>off</item>
+    </string-array>
     <string-array name="resolution_names">
         <item>@string/resolution_360p</item>
         <item>@string/resolution_480p</item>

@@ -725,16 +725,13 @@
             android:entryValues="@array/native_mouse_mode_preset_values"
             android:defaultValue="trackpad"
             android:persistent="false" />
-        <CheckBoxPreference
-            android:key="checkbox_touch_keyboard_auto_invoke"
-            android:title="@string/title_checkbox_touch_keyboard_auto_invoke"
-            android:summary="@string/summary_checkbox_touch_keyboard_auto_invoke"
-            android:defaultValue="false" />
-        <CheckBoxPreference
-            android:key="checkbox_remote_ime_auto_show"
-            android:title="@string/title_checkbox_remote_ime_auto_show"
-            android:summary="@string/summary_checkbox_remote_ime_auto_show"
-            android:defaultValue="true" />
+        <ListPreference
+            android:key="list_remote_text_keyboard_mode"
+            android:title="@string/title_list_remote_text_keyboard_mode"
+            android:summary="@string/summary_list_remote_text_keyboard_mode"
+            android:entries="@array/remote_text_keyboard_mode_names"
+            android:entryValues="@array/remote_text_keyboard_mode_values"
+            android:defaultValue="pc_keys" />
         <PreferenceScreen
             android:key="settings_input"
             android:title="@string/settings_page_input_title"

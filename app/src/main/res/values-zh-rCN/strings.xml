@@ -284,6 +284,12 @@
     <string name="category_input_settings">输入</string>
     <string name="title_checkbox_touchscreen_trackpad">将触控屏作为触控板使用</string>
     <string name="summary_checkbox_touchscreen_trackpad">如果启用，则将触控屏作为触控板使用。如果禁用，则启用多点触控模式。</string>
+    <string name="title_list_remote_text_keyboard_mode">远程文本框的自动键盘</string>
+    <string name="summary_list_remote_text_keyboard_mode">选择受支持的远程文本框获得焦点时要打开的键盘。Windows 触摸键盘需要兼容的 Sunshine 主机。</string>
+    <string name="remote_text_keyboard_mode_pc_keys">Moonlight PC Keys</string>
+    <string name="remote_text_keyboard_mode_local">Android 键盘</string>
+    <string name="remote_text_keyboard_mode_host">Windows 触摸键盘（Sunshine）</string>
+    <string name="remote_text_keyboard_mode_off">关闭</string>
     <string name="title_checkbox_touch_keyboard_auto_invoke">自动弹出电脑触摸键盘</string>
     <string name="summary_checkbox_touch_keyboard_auto_invoke">启用后，串流的电脑在文本框获得焦点时会自动弹出其触摸键盘（需要带有虚拟触摸屏的 Sunshine 主机）。</string>
     <string name="title_checkbox_remote_ime_auto_show">远程文本框自动弹出本地键盘</string>

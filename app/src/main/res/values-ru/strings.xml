@@ -468,6 +468,12 @@
     <string name="category_input_settings">Ввод</string>
     <string name="title_checkbox_touchscreen_trackpad">Экран как тачпад</string>
     <string name="summary_checkbox_touchscreen_trackpad">При включении экран работает как тачпад. При отключении доступен мультитач.</string>
+    <string name="title_list_remote_text_keyboard_mode">Автоматическая клавиатура для удалённых текстовых полей</string>
+    <string name="summary_list_remote_text_keyboard_mode">Выберите клавиатуру, которая открывается при фокусе поддерживаемого текстового поля на удалённом ПК. Сенсорная клавиатура Windows требует совместимого хоста Sunshine.</string>
+    <string name="remote_text_keyboard_mode_pc_keys">Moonlight PC Keys</string>
+    <string name="remote_text_keyboard_mode_local">Клавиатура Android</string>
+    <string name="remote_text_keyboard_mode_host">Сенсорная клавиатура Windows (Sunshine)</string>
+    <string name="remote_text_keyboard_mode_off">Выкл.</string>
     <string name="title_checkbox_touch_keyboard_auto_invoke">Автовызов клавиатуры ПК</string>
     <string name="summary_checkbox_touch_keyboard_auto_invoke">Показывать сенсорную клавиатуру ПК при выборе текстового поля (Sunshine с виртуальным сенсорным экраном).</string>
     <string name="title_checkbox_sync_touch_event_with_display">Касания в такт экрану</string>
