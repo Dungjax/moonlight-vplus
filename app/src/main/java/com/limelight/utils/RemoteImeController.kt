@@ -113,8 +113,9 @@ class RemoteImeController(
 
     private fun maybeShowPcKeys(context: RemoteTextContext) {
         if (autoPcKeysActivationId == context.activationId) return
+        val alreadyAutoOwned = autoPcKeysOwned
         autoPcKeysActivationId = context.activationId
-        autoPcKeysOwned = showPcKeys()
+        autoPcKeysOwned = showPcKeys() || alreadyAutoOwned
     }
 
     private fun releaseAutoPcKeys() {
