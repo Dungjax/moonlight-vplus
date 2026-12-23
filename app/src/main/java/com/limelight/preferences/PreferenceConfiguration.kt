@@ -229,8 +229,8 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
     var screenDs5TouchpadZoneRect = TouchpadZoneGeometry.DEFAULT_ZONE_RECT
     /** Ask the host to auto-invoke its touch keyboard when a text field gains focus (Sunshine extension). */
     var touchKeyboardAutoInvoke = false
-    /** Auto-open the local IME on API 30+ when the host reports a trusted editable activation. */
-    var remoteImeAutoShow = true
+    /** Keyboard to open automatically when the host reports a trusted editable activation. */
+    var remoteTextKeyboardMode = REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS
     var audioConfiguration: MoonBridge.AudioConfiguration = MoonBridge.AUDIO_CONFIGURATION_STEREO
     /** Negotiated audio codec preference — see [MoonBridge.AUDIO_CODEC_OPUS] etc. */
     var audioCodec: Int = MoonBridge.AUDIO_CODEC_OPUS
@@ -441,7 +441,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
                 )
                 .putBoolean(TOUCHSCREEN_TRACKPAD_PREF_STRING, touchscreenTrackpad)
                 .putBoolean(TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING, touchKeyboardAutoInvoke)
-                .putBoolean(REMOTE_IME_AUTO_SHOW_PREF_STRING, remoteImeAutoShow)
+                .putString(REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING, remoteTextKeyboardMode)
                 .putBoolean(ENABLE_NATIVE_MOUSE_POINTER_PREF_STRING, enableNativeMousePointer)
                 .putString(MOUSE_AXIS_CORRECTION_PREF_STRING, mouseAxisCorrection.preferenceValue)
                 .putBoolean(SCREEN_DS5_TOUCHPAD_PREF_STRING, screenDs5Touchpad)
@@ -870,7 +870,10 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
         const val RESOLUTION_PREF_STRING = "list_resolution"
         const val TOUCHSCREEN_TRACKPAD_PREF_STRING = "checkbox_touchscreen_trackpad"
         const val TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING = "checkbox_touch_keyboard_auto_invoke"
-        const val REMOTE_IME_AUTO_SHOW_PREF_STRING = "checkbox_remote_ime_auto_show"
+        const val REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING = "list_remote_text_keyboard_mode"
+        const val REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS = "pc_keys"
+        const val REMOTE_TEXT_KEYBOARD_MODE_LOCAL = "local"
+        const val REMOTE_TEXT_KEYBOARD_MODE_OFF = "off"
         const val SCREEN_DS5_TOUCHPAD_PREF_STRING = "checkbox_screen_ds5_touchpad"
         const val SCREEN_DS5_SINGLE_TAP_TO_CLICK_PREF_STRING = "checkbox_screen_ds5_single_tap_to_click"
         const val SCREEN_DS5_TOUCHPAD_ZONE_RECT_PREF_STRING = "string_screen_ds5_touchpad_zone_rect"
@@ -1810,7 +1813,13 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
                 TouchpadZoneGeometry.DEFAULT_ZONE_RECT
             ) ?: TouchpadZoneGeometry.DEFAULT_ZONE_RECT
             config.touchKeyboardAutoInvoke = prefs.getBoolean(TOUCH_KEYBOARD_AUTO_INVOKE_PREF_STRING, false)
-            config.remoteImeAutoShow = prefs.getBoolean(REMOTE_IME_AUTO_SHOW_PREF_STRING, true)
+            config.remoteTextKeyboardMode = when (
+                prefs.getString(REMOTE_TEXT_KEYBOARD_MODE_PREF_STRING, REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS)
+            ) {
+                REMOTE_TEXT_KEYBOARD_MODE_LOCAL -> REMOTE_TEXT_KEYBOARD_MODE_LOCAL
+                REMOTE_TEXT_KEYBOARD_MODE_OFF -> REMOTE_TEXT_KEYBOARD_MODE_OFF
+                else -> REMOTE_TEXT_KEYBOARD_MODE_PC_KEYS
+            }
             config.enableLatencyToast = prefs.getBoolean(LATENCY_TOAST_PREF_STRING, DEFAULT_LATENCY_TOAST)
             config.enableStun = prefs.getBoolean(ENABLE_STUN_PREF_STRING, DEFAULT_ENABLE_STUN)
 

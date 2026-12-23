@@ -27,6 +27,9 @@ class RemoteImeController(
     private val panZoomHandler: PanZoomHandler,
     // Defaults to false so direct constructions keep the advisory-only contract.
     private val autoShowEnabled: Boolean = false,
+    private val autoShowPcKeysEnabled: Boolean = false,
+    private val showPcKeys: () -> Boolean = { false },
+    private val hidePcKeys: () -> Unit = {},
 ) : ViewTreeObserver.OnGlobalLayoutListener {
     private var latestContext: RemoteTextContext? = null
     private var latestRevision = -1L
@@ -42,6 +45,10 @@ class RemoteImeController(
     // True while the visible IME is owned by an automatic show; cleared when the
     // IME is dismissed so a manually reopened keyboard is never auto-hidden.
     private var autoOwned = false
+    // Track ownership separately from Android IME ownership. PC Keys are hidden
+    // on focus loss only when this controller opened them for that activation.
+    private var autoPcKeysActivationId = 0L
+    private var autoPcKeysOwned = false
 
     init {
         // Freeze the temporary offset on a real pan/scale, without changing the
@@ -78,6 +85,7 @@ class RemoteImeController(
                     (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
                         ?.hideSoftInputFromWindow(streamView.windowToken, 0)
                 }
+                releaseAutoPcKeys()
                 return@runOnUiThread
             }
             if (!RemoteTextContextPolicy.isTrustedActivation(context)) return@runOnUiThread
@@ -92,6 +100,7 @@ class RemoteImeController(
             )
             // Geometry stays advisory: never restart an in-flight manual IME
             // composition. Auto-show binds to a fresh trusted activation.
+            if (autoShowPcKeysEnabled) maybeShowPcKeys(context)
             if (canAutoShow && autoShowEnabled) maybeShow(context, acceptedGeneration)
             ViewCompat.requestApplyInsets(streamView)
             streamView.post {
@@ -100,6 +109,24 @@ class RemoteImeController(
                 }
             }
         }
+    }
+
+    private fun maybeShowPcKeys(context: RemoteTextContext) {
+        if (autoPcKeysActivationId == context.activationId) return
+        autoPcKeysActivationId = context.activationId
+        autoPcKeysOwned = showPcKeys()
+    }
+
+    private fun releaseAutoPcKeys() {
+        autoPcKeysActivationId = 0L
+        if (!autoPcKeysOwned) return
+        autoPcKeysOwned = false
+        hidePcKeys()
+    }
+
+    /** A user-initiated hide transfers ownership away from automatic focus handling. */
+    fun onPcKeysManuallyHidden() {
+        autoPcKeysOwned = false
     }
 
     private fun maybeShow(context: RemoteTextContext, acceptedGeneration: Long) {
@@ -204,6 +231,7 @@ class RemoteImeController(
     fun dispose() {
         disposed = true
         generation++
+        releaseAutoPcKeys()
         // restartInput() from setTextInputEnabled(false) rebinds but never hides
         // the IME; issue the same dismissal resetSession uses before tearing down.
         if (autoOwned) {
@@ -229,6 +257,7 @@ class RemoteImeController(
         activity.runOnUiThread {
             if (disposed) return@runOnUiThread
             generation++
+            releaseAutoPcKeys()
             latestContext = null
             latestRevision = -1L
             latestInsets = null
