@@ -17,17 +17,17 @@ import sys
 import tempfile
 
 
-def api(*args):
-    result = subprocess.run(['gh', 'api', *args], stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, check=False)
+def api(*args, input_data=None):
+    result = subprocess.run(['gh', 'api', *args], input=input_data,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if result.returncode:
         raise ValueError(f'GitHub API request failed: {result.stderr.decode(errors="replace").strip()}')
     return result.stdout
 
 
-def request_json(*args):
+def request_json(*args, input_data=None):
     try:
-        return json.loads(api(*args))
+        return json.loads(api(*args, input_data=input_data))
     except (ValueError, UnicodeDecodeError) as error:
         raise ValueError(f'invalid GitHub API response: {error}') from error
 
@@ -65,14 +65,11 @@ def update_empty_release(repo, tag, release, **changes):
     current = request_json(f'repos/{repo}/releases/{release["id"]}')
     if not isinstance(current, dict) or any(current.get(key) != value for key, value in expected.items()):
         raise ValueError('release changed before preparing an empty draft; review before retrying')
-    # A metadata-only PATCH may detach a draft from its existing tag.
-    fields = ['--raw-field', f'tag_name={tag}']
-    for key, value in changes.items():
-        if isinstance(value, bool):
-            fields.extend(['--field', f'{key}={str(value).lower()}'])
-        else:
-            fields.extend(['--raw-field', f'{key}={value}'])
-    request_json('--method', 'PATCH', f'repos/{repo}/releases/{release["id"]}', *fields)
+    # Send the PATCH body over stdin. Release notes can exceed the OS command-line
+    # size limit, so never pass the body as a --raw-field argument.
+    payload = {'tag_name': tag, **changes}
+    request_json('--method', 'PATCH', f'repos/{repo}/releases/{release["id"]}',
+                 '--input', '-', input_data=json.dumps(payload).encode('utf-8'))
     updated = releases(repo, tag)
     expected.update(changes)
     if updated is None or any(updated.get(key) != value for key, value in expected.items()):
