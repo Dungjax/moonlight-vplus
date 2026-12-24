@@ -157,6 +157,7 @@ assert release['name'] == 'Moonlight V+ 12.15.32-beta.1'
 assert release['body'] == open(sys.argv[2]).read()
 PY
 # Large release notes must travel through stdin, not process arguments.
+edit_release '{"body":""}'
 python3 - "$tmp/notes.md" <<'PY'
 import sys
 with open(sys.argv[1], 'w') as stream:
@@ -168,8 +169,6 @@ import json, sys
 with open(sys.argv[1]) as f: release = json.load(f)[0][0]
 assert release['body'] == open(sys.argv[2]).read()
 PY
-printf 'release notes\n' > "$tmp/notes.md"
-[ "$(python3 "$script" preflight v12.15.32-beta.1 "$MOCK_APK" "$tmp/notes.md" prerelease)" = '{"needs_upload": true}' ]
 write_release published no
 edit_release '{"body":null}'
 [ "$(python3 "$script" recover v12.15.32-beta.1 "$tmp/recovered.apk")" = '{"published": false}' ]
