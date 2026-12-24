@@ -22,6 +22,9 @@ case "$*" in
       echo 'Release update failed' >&2
       exit 1
     fi
+    payload_file="${MOCK_PATCH_INPUT:-${MOCK_RELEASES}.patch-input}"
+    cat > "$payload_file"
+    export MOCK_PATCH_INPUT="$payload_file"
     python3 - "$@" <<'PY'
 import json, os, sys
 path = os.environ['MOCK_RELEASES']
@@ -30,13 +33,18 @@ release = pages[0][0]
 args = sys.argv[1:]
 assert f'repos/owner/repo/releases/{release["id"]}' in args
 if os.environ.get('IGNORE_PATCH') != '1':
-    # Model the observed tag detachment on a metadata-only PATCH.
-    if not any(arg.startswith('tag_name=') for arg in args):
-        release['tag_name'] = 'untagged-test'
-    for index, arg in enumerate(args):
-        if arg in ('--field', '--raw-field'):
-            key, value = args[index + 1].split('=', 1)
-            release[key] = json.loads(value) if arg == '--field' else value
+    if '--input' in args:
+        assert args[args.index('--input') + 1] == '-'
+        with open(os.environ['MOCK_PATCH_INPUT']) as f:
+            release.update(json.load(f))
+    else:
+        # Keep compatibility with field-based requests in unrelated tests.
+        if not any(arg.startswith('tag_name=') for arg in args):
+            release['tag_name'] = 'untagged-test'
+        for index, arg in enumerate(args):
+            if arg in ('--field', '--raw-field'):
+                key, value = args[index + 1].split('=', 1)
+                release[key] = json.loads(value) if arg == '--field' else value
     if os.environ.get('ASSET_ON_PATCH') == '1':
         release['assets'].append({'id': 3, 'name': 'unexpected.apk'})
     with open(path, 'w') as f: json.dump(pages, f)
@@ -148,6 +156,19 @@ assert release['draft'] is True and release['assets'] == []
 assert release['name'] == 'Moonlight V+ 12.15.32-beta.1'
 assert release['body'] == open(sys.argv[2]).read()
 PY
+# Large release notes must travel through stdin, not process arguments.
+python3 - "$tmp/notes.md" <<'PY'
+import sys
+with open(sys.argv[1], 'w') as stream:
+    stream.write('long release note line\n' * 20000)
+PY
+[ "$(python3 "$script" preflight v12.15.32-beta.1 "$MOCK_APK" "$tmp/notes.md" prerelease)" = '{"needs_upload": true}' ]
+python3 - "$MOCK_RELEASES" "$tmp/notes.md" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f: release = json.load(f)[0][0]
+assert release['body'] == open(sys.argv[2]).read()
+PY
+printf 'release notes\n' > "$tmp/notes.md"
 [ "$(python3 "$script" preflight v12.15.32-beta.1 "$MOCK_APK" "$tmp/notes.md" prerelease)" = '{"needs_upload": true}' ]
 write_release published no
 edit_release '{"body":null}'
