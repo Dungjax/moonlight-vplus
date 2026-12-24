@@ -1,4 +1,9 @@
 {
-  "schema": 1,
-  "assignments": {}
+  "assignments": {
+    "v12.18.19-rc.6": {
+      "commit": "1bfeae84b96996ba252a71a548d87b149b3594af",
+      "versionCode": 121531030
+    }
+  },
+  "schema": 1
 }
